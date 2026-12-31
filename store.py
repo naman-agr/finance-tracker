@@ -32,6 +32,10 @@ CREATE TABLE IF NOT EXISTS rates (
     final    INTEGER NOT NULL,                -- 1 once it will no longer be updated
     PRIMARY KEY (month, currency)
 );
+CREATE TABLE IF NOT EXISTS settings (
+    name  TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 """
 
 
@@ -64,6 +68,17 @@ def back_up():
     if DB_FILE.exists() and not copy.exists():
         with closing(connect()) as db, closing(sqlite3.connect(copy)) as target:
             db.backup(target)
+
+
+# ---- settings ----
+
+def setting(name, default):
+    rows = read("SELECT value FROM settings WHERE name = ?", (name,))
+    return rows[0]["value"] if rows else default
+
+
+def save_setting(name, value):
+    write([("INSERT OR REPLACE INTO settings VALUES (?,?)", (name, value))])
 
 
 # ---- accounts ----
