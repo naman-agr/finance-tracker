@@ -28,6 +28,7 @@ Clone this repo with [GitHub Desktop](https://desktop.github.com) and double-cli
 1. **Accounts:** add each place your money is, and each person or bank you owe.
 2. **Month-end update:** click each name to open its website, paste the balance, and save.
 3. **Dashboard:** your assets and liabilities in USD and INR, and your total assets over time.
+4. **Settings:** pick the currencies you have accounts in.
 
 ## Where things are
 

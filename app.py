@@ -55,6 +55,12 @@ def rates_for(month):
     return None
 
 
+def chosen_currencies():
+    """The currencies picked in Settings. All of them, until you change it."""
+    saved = store.setting("currencies", ",".join(CURRENCIES)).split(",")
+    return [c for c in CURRENCIES if c in saved] or CURRENCIES
+
+
 def plain(text):
     """Stop characters like $ and * in a name from being treated as formatting."""
     return re.sub(r"([\\`*_{}\[\]()#+\-.!$|<>~:])", r"\\\1", text)
@@ -281,6 +287,8 @@ def accounts_tab():
 def account_boxes(account, key):
     """The four boxes that describe an account, used for both adding and editing."""
     left, right = st.columns(2)
+    # An existing account keeps its currency even if that's no longer picked in Settings.
+    currencies = [c for c in CURRENCIES if c in chosen_currencies() or c == account.get("currency")]
     return {
         "name": left.text_input("Name", account.get("name", ""), key=f"{key}_name",
                                 placeholder="HDFC savings"),
@@ -288,8 +296,8 @@ def account_boxes(account, key):
                                     placeholder="Where you see the balance"),
         "type": left.selectbox("Type", TYPES, key=f"{key}_type",
                                index=TYPES.index(account.get("type", TYPES[0]))),
-        "currency": right.selectbox("Currency", CURRENCIES, key=f"{key}_currency",
-                                    index=CURRENCIES.index(account.get("currency", CURRENCIES[0]))),
+        "currency": right.selectbox("Currency", currencies, key=f"{key}_currency_{'_'.join(currencies)}",
+                                    index=currencies.index(account.get("currency", currencies[0]))),
     }
 
 
@@ -330,6 +338,28 @@ def edit_account(account, accounts, months_saved):
             done(f"{account['name']} deleted.")
 
 
+# ---- settings ----
+
+def settings_tab():
+    st.subheader("Currencies")
+    picked = st.multiselect("Which currencies do you have accounts in?", CURRENCIES,
+                            default=chosen_currencies(), key="currencies", on_change=save_currencies)
+    if not picked:
+        st.error("Pick at least one currency. Your last choice is still in use.")
+    st.caption("Only these are offered when you add an account. Changes save by themselves.")
+
+    unpicked = [a["name"] for a in store.accounts() if a["currency"] not in chosen_currencies()]
+    if unpicked:
+        st.info(f"You still have accounts in other currencies: {plain(', '.join(unpicked))}. "
+                "They stay as they are and still count in your totals.")
+
+
+def save_currencies():
+    """Runs as soon as the choice changes, before the page is redrawn."""
+    if st.session_state.currencies:
+        store.save_setting("currencies", ",".join(st.session_state.currencies))
+
+
 # ---- page ----
 
 st.set_page_config(page_title="Finance Tracker", page_icon="💰")
@@ -337,10 +367,10 @@ st.title("Finance Tracker")
 if "message" in st.session_state:
     st.toast(st.session_state.pop("message"), icon="✅")
 
-names = ["Dashboard", "Month-end update", "Accounts"]
+names = ["Dashboard", "Month-end update", "Accounts", "Settings"]
 if "first_tab" not in st.session_state:
     st.session_state.first_tab = names[0] if store.saved_months() else names[1] if store.accounts() else names[2]
 for tab, screen in zip(st.tabs(names, default=st.session_state.first_tab),
-                       [dashboard, month_end_update, accounts_tab]):
+                       [dashboard, month_end_update, accounts_tab, settings_tab]):
     with tab:
         screen()
