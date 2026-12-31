@@ -1,0 +1,12 @@
+[server]
+# Only this Mac can open the app, not other devices on the same wifi.
+address = "localhost"
+port = 8765
+showEmailPrompt = false
+
+[browser]
+gatherUsageStats = false
+
+[client]
+# Hides Streamlit's "Deploy" button. This app should stay on your Mac.
+toolbarMode = "minimal"

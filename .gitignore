@@ -179,3 +179,7 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+# Clutter that Finder creates
+.DS_Store
+.agents/skills/developing-with-streamlit
+.claude/skills/developing-with-streamlit
