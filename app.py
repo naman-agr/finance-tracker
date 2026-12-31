@@ -11,7 +11,7 @@ import money
 import store
 from money import CURRENCIES, OWE, TYPES, format_amount, month_end, month_name
 
-FIRST_MONTH = "2026-12"
+FIRST_MONTH = "2026-11"
 TOTALS_IN = ["USD", "INR"]
 
 
@@ -96,31 +96,26 @@ def dashboard():
                    "The totals leave these out.")
 
     if per_usd:
-        for box, currency in zip(st.columns(2), TOTALS_IN):
-            now = money.total(rows, currency, per_usd)
-            change = None
-            if last_rates:
-                difference = now - money.total(last_rows, currency, last_rates)
-                change = f"{format_amount(difference, currency)} since {month_name(last)}"
-            box.metric(f"Everything, in {currency}", format_amount(now, currency), change, border=True)
+        # More assets is good news (green) and more liabilities is bad news (red).
+        for label, side, colors in [("Assets", "have", "normal"), ("Liabilities", "owe", "inverse")]:
+            for box, currency in zip(st.columns(2), TOTALS_IN):
+                now = money.total(rows, currency, per_usd, side)
+                change = None
+                if last_rates:
+                    difference = now - money.total(last_rows, currency, last_rates, side)
+                    change = f"{format_amount(difference, currency)} since {month_name(last)}"
+                    if round(difference) == 0:
+                        change = None
+                box.metric(f"{label} in {currency}", format_amount(now, currency), change,
+                           delta_color=colors, border=True)
     else:
-        st.warning("Couldn't get exchange rates, so there's no combined total. Check your internet "
+        st.warning("Couldn't get exchange rates, so there are no totals. Check your internet "
                    "connection, or type the rates in under **Month-end update**.")
 
-    st.subheader("By currency")
-    table = []
-    for currency, sums in money.by_currency(rows).items():
-        table.append([currency] + [format_amount(sums[k], currency) for k in ("have", "owe", "net")])
-    if per_usd:
-        for currency in TOTALS_IN:
-            table.append([f"All, in {currency}"] + [
-                format_amount(money.total(rows, currency, per_usd, k), currency)
-                for k in ("have", "owe", "net")])
-    st.table(pd.DataFrame(table, columns=["Currency", "You have", "You owe", "Net"])
-             .set_index("Currency").map(lambda text: text.replace("$", r"\$")))
+    history(months)
 
     if per_usd and last_rates:
-        st.subheader("Why your total changed")
+        st.subheader("Why your net worth changed")
         table = []
         for currency in TOTALS_IN:
             moved, from_rates = money.explain_change(last_rows, rows, last_rates, per_usd, currency)
@@ -128,9 +123,8 @@ def dashboard():
                 format_amount(x, currency).replace("$", r"\$") for x in (moved, from_rates, moved + from_rates)])
         st.table(pd.DataFrame(table, columns=["", "Money in or out", "Exchange rates", "Total change"])
                  .set_index(""))
-        st.caption(f"Since {month_name(last)}. Money in or out includes gains and losses on investments.")
-
-    history(months)
+        st.caption(f"Since {month_name(last)}. Net worth is assets minus liabilities. "
+                   "Money in or out includes gains and losses on investments.")
 
     with st.expander(f"Every account in {month_name(month)}"):
         for row in rows:
@@ -151,14 +145,14 @@ def dashboard():
 def history(months):
     if len(months) < 2:
         return
-    st.subheader("Over time")
+    st.subheader("Total assets over time")
     currency = st.segmented_control("Show in", TOTALS_IN, default="USD", key="history_currency") or "USD"
     points = []
     for month in months:
         per_usd = rates_for(month)
         if per_usd:
-            value = money.total(store.balances(month), currency, per_usd)
-            points.append({"Month": pd.Timestamp(month + "-01"), "Total": value,
+            value = money.total(store.balances(month), currency, per_usd, "have")
+            points.append({"Month": pd.Timestamp(month + "-01"), "Assets": value,
                            "Label": format_amount(value, currency), "Name": month_name(month)})
     if not points:
         return
@@ -167,9 +161,9 @@ def history(months):
     ).encode(
         x=alt.X("Month:T", title=None, axis=alt.Axis(format="%b %Y", tickCount="month", grid=False,
                                                     labelOverlap=True)),
-        y=alt.Y("Total:Q", title=f"Total in {currency}", scale=alt.Scale(zero=False),
+        y=alt.Y("Assets:Q", title=f"Assets in {currency}", scale=alt.Scale(zero=False),
                 axis=alt.Axis(format="~s", tickCount=5)),
-        tooltip=[alt.Tooltip("Name:N", title="Month"), alt.Tooltip("Label:N", title="Total")],
+        tooltip=[alt.Tooltip("Name:N", title="Month"), alt.Tooltip("Label:N", title="Assets")],
     ).properties(height=260)
     st.altair_chart(chart, width="stretch")
 
