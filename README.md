@@ -8,7 +8,7 @@ Double-click **Open Finance Tracker.command**. It opens in your browser. The fir
 
 1. **Accounts:** add each place your money is, and each person or bank you owe.
 2. **Month-end update:** click each name to open its website, paste the balance, and save.
-3. **Dashboard:** what you have and owe in each currency, and in total in USD and INR.
+3. **Dashboard:** your assets and liabilities in USD and INR, and your total assets over time.
 
 ## Where things are
 
