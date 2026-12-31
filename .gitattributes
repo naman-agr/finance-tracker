@@ -1,2 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Windows and Mac launchers each need their own kind of line endings
+*.bat text eol=crlf
+*.command text eol=lf
